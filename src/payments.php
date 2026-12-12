@@ -219,17 +219,14 @@ function handleOfflinePayment() {
     $st->execute([':id' => $sid]);
     $row = $st->fetch();
     if (!$row) jsonOutput(['error' => '学生不存在'], 404);
-    $orderNo = 'OFF' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
-    db()->prepare("INSERT INTO fee_payments (order_no, student_id, student_name, round_id, amount, channel, trade_no, paid_at)
-        VALUES (:o, :sid, :sn, :rid, :a, :ch, :t, NOW())")
-        ->execute([':o' => $orderNo, ':sid' => $sid, ':sn' => $row['name'], ':rid' => $roundId,
-            ':a' => $amount, ':ch' => 'offline:' . ($method ?: 'cash'), ':t' => $note]);
-    $attr = payAttributeToRounds($sid, $roundId, $amount);
-    // 并入轮次后把 fee_payments.tx_id 指向该轮，避免「轮次名单 + 未并入金额」重复计数
-    $txId = !empty($attr['merged']) ? (int)array_key_first($attr['merged']) : 0;
-    if ($txId > 0) {
-        db()->prepare("UPDATE fee_payments SET tx_id=:t WHERE order_no=:o")->execute([':t' => $txId, ':o' => $orderNo]);
+    try {
+        $rec = payRecordOfflinePayment($sid, (string)$row['name'], $amount, $roundId, 'offline:' . ($method ?: 'cash'), $note);
+    } catch (Throwable $e) {
+        error_log('[班费系统] 线下缴费失败: ' . $e->getMessage());
+        jsonOutput(['error' => '登记线下缴费失败，请稍后重试'], 500);
     }
+    $orderNo = $rec['order_no'];
+    $attr = ['merged' => $rec['merged'], 'rest' => $rec['rest']];
     $u = currentUser();
     addLog((int)$u['id'], (string)$u['username'], 'offline_payment', 'payment', $sid, ['amount' => $amount, 'order_no' => $orderNo, 'method' => $method]);
     // 线下缴费也要推送到微信（之前漏了，导致群里收不到）
@@ -271,7 +268,7 @@ function handleRefund() {
     $orderNo = 'REF' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
     db()->prepare("INSERT INTO fee_payments (order_no, student_id, student_name, round_id, amount, channel, trade_no, paid_at)
         VALUES (:o, :sid, :sn, 0, :a, 'refund', :t, NOW())")
-        ->execute([':o' => $orderNo, ':sid' => $sid, ':sn' => $row['name'], ':a' => -abs($amount), ':t' => $reason]);
+        ->execute([':o' => $orderNo, ':sid' => $sid, ':sn' => $row['name'], ':a' => -abs($amount), ':t' => mb_substr($reason, 0, 60)]);
     $uid = (int)(currentUser()['id'] ?? 0);
     addLog($uid, (string)(currentUser()['username'] ?? ''), 'refund', 'payment', $sid, ['amount' => $amount, 'order_no' => $orderNo, 'reason' => $reason]);
     if (function_exists('botNotifyCreate')) {

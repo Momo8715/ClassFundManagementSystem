@@ -246,6 +246,55 @@ function paySettle(array $order, string $tradeNo): bool {
     }
 }
 
+/**
+ * 登记一笔线下缴费，并在同一事务中并入班费轮次。
+ * - 已并入轮次的部分写入一条 fee_payments，tx_id 指向首个并入轮次；
+ * - 未能并入的余额单独写入一条 tx_id=NULL 的记录，保留为超额/待处理余额，避免丢失。
+ * 返回 order_no、merged、rest、merged_total。
+ */
+function payRecordOfflinePayment(int $studentId, string $studentName, float $amount, int $roundId, string $channel, string $note): array {
+    $amount = round($amount, 2);
+    if ($studentId <= 0 || $amount <= 0) throw new InvalidArgumentException('学生或金额无效');
+    $channel = mb_substr(trim($channel) !== '' ? trim($channel) : 'offline:cash', 0, 20);
+    $note = mb_substr(trim($note), 0, 60);
+    $name = mb_substr(trim($studentName), 0, 50);
+    $orderNo = 'OFF' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
+
+    db()->beginTransaction();
+    try {
+        $attr = payAttributeToRounds($studentId, $roundId, $amount);
+        $merged = round(array_sum($attr['merged']), 2);
+        $rest = round((float)$attr['rest'], 2);
+        $firstTx = !empty($attr['merged']) ? (int)array_key_first($attr['merged']) : 0;
+
+        $ins = db()->prepare("INSERT INTO fee_payments
+            (order_no, student_id, student_name, round_id, amount, channel, trade_no, tx_id, paid_at)
+            VALUES (:o, :sid, :sn, :rid, :a, :ch, :t, :tx, NOW())");
+        if ($merged > 0) {
+            $ins->execute([
+                ':o' => $orderNo, ':sid' => $studentId, ':sn' => $name,
+                ':rid' => $roundId, ':a' => $merged, ':ch' => $channel,
+                ':t' => $note, ':tx' => $firstTx > 0 ? $firstTx : null,
+            ]);
+        }
+        if ($rest > 0.001) {
+            // 超额部分单独记录，tx_id 保持 NULL，账本会把它计为“未并入轮次的已缴”
+            $restNo = $merged > 0 ? mb_substr($orderNo . '-R', 0, 40) : $orderNo;
+            $restNote = mb_substr(trim($note . ' 未并入余额'), 0, 60);
+            $ins->execute([
+                ':o' => $restNo, ':sid' => $studentId, ':sn' => $name,
+                ':rid' => 0, ':a' => $rest, ':ch' => $channel,
+                ':t' => $restNote, ':tx' => null,
+            ]);
+        }
+        db()->commit();
+        return ['order_no' => $orderNo, 'merged' => $attr['merged'], 'rest' => $rest, 'merged_total' => $merged];
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        throw $e;
+    }
+}
+
 // ==================== 配置读取/保存 ====================
 function payConfigPublic(): array {
     $c = getPayConfig();

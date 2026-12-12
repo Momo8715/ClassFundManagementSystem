@@ -346,17 +346,14 @@ function handleBotApi(): void {
                 if ($name === '' || $amount <= 0) botApiErr('请提供 name 和 amount');
                 $hit = botStudentByName($name);
                 if ($hit === null) botApiErr('花名册中没有「' . $name . '」', 404);
-                $orderNo = 'OFF' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
-                db()->prepare("INSERT INTO fee_payments (order_no, student_id, student_name, round_id, amount, channel, trade_no, paid_at)
-                    VALUES (:o, :sid, :sn, :rid, :a, :ch, :t, NOW())")
-                    ->execute([':o' => $orderNo, ':sid' => (int)$hit['id'], ':sn' => $hit['name'], ':rid' => $roundId,
-                        ':a' => $amount, ':ch' => 'offline:' . ($method ?: 'cash'), ':t' => $note]);
-                $attr = payAttributeToRounds((int)$hit['id'], $roundId, $amount);
-                $txId = !empty($attr['merged']) ? (int)array_key_first($attr['merged']) : 0;
-                if ($txId > 0) {
-                    db()->prepare("UPDATE fee_payments SET tx_id=:t WHERE order_no=:o")->execute([':t' => $txId, ':o' => $orderNo]);
+                try {
+                    $rec = payRecordOfflinePayment((int)$hit['id'], (string)$hit['name'], $amount, $roundId, 'offline:' . ($method ?: 'cash'), $note);
+                } catch (Throwable $e) {
+                    error_log('[bot_api] 线下缴费失败: ' . $e->getMessage());
+                    botApiErr('登记线下缴费失败，请稍后重试', 500);
                 }
-                botApiOut(['ok' => true, 'order_no' => $orderNo, 'name' => $hit['name'], 'amount' => $amount, 'merged' => $attr['merged'], 'rest' => $attr['rest']]);
+                botApiOut(['ok' => true, 'order_no' => $rec['order_no'], 'name' => $hit['name'], 'amount' => $amount,
+                    'merged' => $rec['merged'], 'rest' => $rec['rest']]);
 
             case 'refund':
                 $name = trim((string)($_GET['name'] ?? ($_POST['name'] ?? '')));
@@ -368,7 +365,7 @@ function handleBotApi(): void {
                 $orderNo = 'REF' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
                 db()->prepare("INSERT INTO fee_payments (order_no, student_id, student_name, round_id, amount, channel, trade_no, paid_at)
                     VALUES (:o, :sid, :sn, 0, :a, 'refund', :t, NOW())")
-                    ->execute([':o' => $orderNo, ':sid' => (int)$hit['id'], ':sn' => $hit['name'], ':a' => -abs($amount), ':t' => $reason]);
+                    ->execute([':o' => $orderNo, ':sid' => (int)$hit['id'], ':sn' => $hit['name'], ':a' => -abs($amount), ':t' => mb_substr($reason, 0, 60)]);
                 botApiOut(['ok' => true, 'order_no' => $orderNo, 'name' => $hit['name'], 'amount' => $amount]);
 
             case 'summary':
