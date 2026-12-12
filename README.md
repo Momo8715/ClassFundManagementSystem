@@ -1,12 +1,9 @@
 <div align="center">
 
-<img src="assets/img/app-icon-192.png" width="88" alt="班级班费管理系统图标">
+<img src="assets/img/readme-banner.png" width="100%" alt="班级班费管理系统">
 
-# 📒 班级班费管理系统
-
-**把班费收、缴、催、查、审计，放进一个后台。**
-
-面向班主任、班委和同学的班级财务系统：收支记账、班费轮次、在线/线下缴费、电子收据、催缴通知、公告投票、数据体检与自动备份。
+<p><b>开源 · 自托管 · 面向班主任与班委的班级财务系统</b><br>
+<sub>班费轮次 · 在线 / 线下缴费 · 电子收据 · 催缴群发 · 公告投票 · 数据体检 · 自动备份</sub></p>
 
 [![版本](https://img.shields.io/github/v/release/Momo8715/ClassFundManagementSystem?style=for-the-badge&label=版本&color=6366f1&sort=semver)](https://github.com/Momo8715/ClassFundManagementSystem/releases)
 [![CI](https://github.com/Momo8715/ClassFundManagementSystem/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Momo8715/ClassFundManagementSystem/actions/workflows/ci.yml)
@@ -16,6 +13,15 @@
 [![Downloads](https://img.shields.io/github/downloads/Momo8715/ClassFundManagementSystem/total?style=for-the-badge&logo=github&label=Downloads&color=22c55e)](https://github.com/Momo8715/ClassFundManagementSystem/releases)
 
 [**🚀 下载最新版**](https://github.com/Momo8715/ClassFundManagementSystem/releases/latest)　·　[快速开始](#快速开始)　·　[功能特性](#功能特性)　·　[文档](#文档)　·　[问题反馈](https://github.com/Momo8715/ClassFundManagementSystem/issues)
+
+<table>
+<tr>
+<td align="center" width="25%"><a href="#快速开始">🚀<br><b>快速开始</b></a><br><sub>3 分钟部署</sub></td>
+<td align="center" width="25%"><a href="#功能特性">✨<br><b>功能特性</b></a><br><sub>一套账本全流程</sub></td>
+<td align="center" width="25%"><a href="#界面预览">🎨<br><b>界面预览</b></a><br><sub>登录与访客入口</sub></td>
+<td align="center" width="25%"><a href="#文档">📚<br><b>文档</b></a><br><sub>API / 升级 / 缓存</sub></td>
+</tr>
+</table>
 
 </div>
 
@@ -67,6 +73,16 @@ flowchart LR
     CORE --> PAY["支付通道<br/>易支付 / V免签"]
     CORE --> BOT["机器人 / WeChatBot<br/>通知队列"]
 ```
+
+---
+
+## 界面预览
+
+<p align="center">
+<img src="assets/img/login-preview.jpg" width="820" alt="班级班费管理系统登录页">
+<br>
+<sub>登录页 · 同学可直接以访客身份进入，管理员可切换账号登录</sub>
+</p>
 
 ---
 
