@@ -67,6 +67,9 @@
 </tr>
 </table>
 
+> [!TIP]
+> 第一次部署建议先完成「备份 → 安装 → Nginx 加固」三步，再导入真实花名册，避免测试数据混入总账。
+
 <img src="assets/img/section-01-features.png" width="100%" alt="">
 
 ## 功能特性
@@ -145,7 +148,8 @@ flowchart LR
 
 ### Nginx 安全规则（建议）
 
-`.htaccess` 只对 Apache 生效。宝塔/Nginx 站点请在 `server {}` 内加入：
+> [!IMPORTANT]
+> `.htaccess` 只对 Apache 生效。使用宝塔/Nginx 时，请在 `server {}` 内加入下面的保护规则。
 
 ```nginx
 # 禁止直接下载数据库配置、建表脚本和升级备份
@@ -253,7 +257,8 @@ sequenceDiagram
 | 💾 备份 | 数据库 + uploads 一键备份；恢复前自动再备份 |
 | 📦 升级 | Releases 来源白名单 + sha256 + 下载/解压体积上限 |
 
-> 生产环境建议同时启用 HTTPS、删除 `install.php`、给 `/uploads/` 加 Nginx 拒绝规则，并定期下载备份。
+> [!WARNING]
+> 生产环境请启用 HTTPS、删除 `install.php`、给 `/uploads/` 加 Nginx 拒绝规则，并定期下载备份。不要把包含数据库密码的 `db_config.json` 放进公开仓库。
 
 ---
 <img src="assets/img/section-06-integrations.png" width="100%" alt="">
@@ -270,7 +275,8 @@ sequenceDiagram
 - 管理员：`reminder_target`、`offline_pay`、`refund`、`ann_create`、`vote_create`、`set_bind_code`；
 - 通知：支付成功、金额变动、微信群发写入 `bot_notifications`，插件用 `poll` / `ack` 消费。
 
-Token 在「配置管理 → 群机器人 → 机器人插件接口」查看或轮换，支持 `token` 参数和 `X-Bot-Token` 请求头。
+> [!NOTE]
+> Token 在「配置管理 → 群机器人 → 机器人插件接口」查看或轮换，支持 `token` 参数和 `X-Bot-Token` 请求头。Token 等同于管理员接口凭证，只交给可信插件。
 
 完整端点、字段和示例见 [BOT_PLUGIN_API.md](BOT_PLUGIN_API.md)。
 
