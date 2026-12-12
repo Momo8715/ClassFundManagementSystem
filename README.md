@@ -25,6 +25,27 @@
 
 </div>
 
+<details>
+<summary><b>📚 展开完整目录</b></summary>
+
+- [为什么用它](#为什么用它)
+- [适合谁](#适合谁)
+- [功能特性](#功能特性)
+- [系统结构](#系统结构)
+- [界面预览](#界面预览)
+- [快速开始](#快速开始)
+- [核心流程](#核心流程)
+- [角色与权限](#角色与权限)
+- [安全设计](#安全设计)
+- [机器人集成](#机器人集成)
+- [项目结构](#项目结构)
+- [开发与测试](#开发与测试)
+- [常见问题](#常见问题)
+- [文档](#文档)
+- [版本历史](#版本历史)
+
+</details>
+
 ---
 
 ## 为什么用它
@@ -35,6 +56,18 @@
 - **安全是默认项**：CSRF、登录限流、操作审计、TOTP 两步验证、凭证访问控制、升级包校验和恢复前备份全部内置。
 
 ---
+
+## 适合谁
+
+<table>
+<tr>
+<td align="center" width="33%">👩‍🏫<br><b>班主任 / 班委</b><br><sub>建轮次、催缴、公告投票、导出报表</sub></td>
+<td align="center" width="33%">🎒<br><b>学生 / 家长</b><br><sub>免登录缴费、查我的班费、下载收据</sub></td>
+<td align="center" width="33%">🧾<br><b>财务 / 审计</b><br><sub>统一账本、操作日志、数据体检、备份恢复</sub></td>
+</tr>
+</table>
+
+<img src="assets/img/section-01-features.png" width="100%" alt="">
 
 ## 功能特性
 
@@ -76,6 +109,8 @@ flowchart LR
 
 ---
 
+<img src="assets/img/section-02-preview.png" width="100%" alt="">
+
 ## 界面预览
 
 <p align="center">
@@ -85,6 +120,8 @@ flowchart LR
 </p>
 
 ---
+
+<img src="assets/img/section-03-quick-start.png" width="100%" alt="">
 
 ## 快速开始
 
@@ -123,6 +160,8 @@ location ^~ /uploads/ { deny all; }
 
 ---
 
+<img src="assets/img/section-04-workflow.png" width="100%" alt="">
+
 ## 核心流程
 
 ### 1. 班费轮次：唯一的收费口径
@@ -142,6 +181,20 @@ location ^~ /uploads/ { deny all; }
 - 未登录访客可以选择花名册中的学生；登录学生自动选中本人。
 - 管理员可在「配置管理 → 支付通道」配置易支付或 V免签，支持多通道。
 - 支付成功后自动核销并写入通知队列；学生可在「我的班费」查看收据和订单状态。
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as 学生
+    participant W as 班费系统
+    participant P as 支付通道
+    S->>W: 打开 ?pay=ID
+    W-->>S: 应用内缴费页
+    S->>P: 选择支付方式并付款
+    P-->>W: 异步回调 + 验签
+    W->>W: 自动核销 / 并入轮次
+    W-->>S: 我的班费 + 电子收据
+```
 
 ### 3. 线下缴费与退款
 
@@ -168,6 +221,8 @@ location ^~ /uploads/ { deny all; }
 
 ---
 
+<img src="assets/img/section-05-roles-permissions.png" width="100%" alt="">
+
 ## 角色与权限
 
 | 角色 | 典型能力 |
@@ -180,6 +235,28 @@ location ^~ /uploads/ { deny all; }
 权限按角色取最高优先级，具体矩阵见 `config.php` 中的 `PERMISSIONS`。
 
 ---
+
+<img src="assets/img/section-05b-security.png" width="100%" alt="">
+
+## 安全设计
+
+| 防护层 | 实现 |
+|---|---|
+| 🔐 CSRF | 会话随机 Token，所有写操作校验 |
+| 👤 会话 | 登录后重新生成 Session ID，Cookie HttpOnly + SameSite |
+| 🚦 限流 | 登录、公开缴费、机器人接口分别限速，文件锁原子计数 |
+| 🧹 XSS | 前端统一转义，图片 URL 白名单，后端长度/类型校验 |
+| 📜 审计 | 操作日志只追加；登录记录 IP / UA / 指纹 / 失败原因 |
+| 🖼️ 凭证 | 上传校验 MIME、去 EXIF、记录 sha256；Nginx 禁止直连 uploads |
+| 🚫 权限 | 多角色细粒度权限矩阵，取最高优先级 |
+| 🔑 2FA | TOTP + 一次性备用码，支持管理员强制策略 |
+| 💾 备份 | 数据库 + uploads 一键备份；恢复前自动再备份 |
+| 📦 升级 | Releases 来源白名单 + sha256 + 下载/解压体积上限 |
+
+> 生产环境建议同时启用 HTTPS、删除 `install.php`、给 `/uploads/` 加 Nginx 拒绝规则，并定期下载备份。
+
+---
+<img src="assets/img/section-06-integrations.png" width="100%" alt="">
 
 ## 机器人集成
 
@@ -271,6 +348,47 @@ bash tests/run.sh                   # MySQL 集成测试
 - 发布由 `v*` tag 触发 GitHub Actions：自动更新 `version.json`、打包 `update.zip`、计算 sha256 并创建 Release。
 
 ---
+
+## 常见问题
+
+<details>
+<summary><b>需要安装 Composer 或 Node.js 吗？</b></summary>
+
+不需要。线上运行只需要 PHP + MySQL；Node.js 仅在 QQ 官方机器人网关和前端构建时使用。
+
+</details>
+
+<details>
+<summary><b>学生缴费必须注册账号吗？</b></summary>
+
+不需要。学生打开 `?pay=<学生ID>` 链接即可进入原应用缴费页；也可以先用访客身份进入后选择姓名。登录学生会自动选中本人。
+
+</details>
+
+<details>
+<summary><b>微信群发和 QQ 机器人怎么选？</b></summary>
+
+想让班委主动推送催缴/到账消息，优先用 **WeChatBot 微信群发**。QQ 官方机器人适合群内 @ 被动查询；主动群发需要 QQ 平台的主动消息权限。
+
+</details>
+
+<details>
+<summary><b>升级会覆盖数据库或凭证图片吗？</b></summary>
+
+不会。远程升级只覆盖程序文件，升级前自动备份；`db_config.json` 和 `uploads/` 会保留。仍建议升级前手动下载一次备份。
+
+</details>
+
+<details>
+<summary><b>更新后页面还是旧的？</b></summary>
+
+先 `Ctrl+F5`；如果使用 Cloudflare，清除 `/` 的 HTML 缓存。登录页可临时用 `https://你的域名/?v=45` 绕过旧缓存。
+
+</details>
+
+---
+
+<img src="assets/img/section-07-docs-versions.png" width="100%" alt="">
 
 ## 文档
 
