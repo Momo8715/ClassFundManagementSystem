@@ -109,7 +109,7 @@ curl 'https://域名/?bot_api=1&action=ack&token=TOKEN&ids=12,13&ack_status=sent
 
 | event | 触发 | 关键 payload |
 |---|---|---|
-| `payment_success` | 支付回调/手动核销/线下缴费 | order_no, student_id, student_name, amount, channel, pay_url |
+| `payment_success` | 支付回调/手动核销/线下缴费 | order_no, student_id, student_name, amount, channel, bill_url, pay_url（查看入口指向账单页） |
 | `amount_change` | 新增/修改/删除收支 | action, tx_id, type, before_amount, after_amount, description, actor |
 | `wechat_broadcast` | 网页催缴 / 每日催缴 / 自定义群消息 | 完整群发文案 |
 | `plugin_notify` | 插件 `notify` | source |

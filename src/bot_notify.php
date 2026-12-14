@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/bill.php';
 /**
  * 班级班费管理系统 - 机器人通知出站队列（v1.18）
  *
@@ -147,14 +148,17 @@ function botNotifyPaymentSuccess(array $order): int {
     $channel = (string)($order['channel'] ?? '');
     $paidAt = (string)($order['paid_at'] ?? date('Y-m-d H:i:s'));
     $title = '班费到账';
+    $billUrl = (function_exists('billUrl') && $orderNo !== '') ? billUrl($orderNo) : '';
     $content = "【班费到账】\n" . $name . ' 已缴纳 ' . botNotifyMoney($amount)
         . "\n订单：{$orderNo}" . ($channel !== '' ? "\n方式：" . botChannelLabel($channel) : '')
         . "\n时间：{$paidAt}"
-        . (function_exists('payBaseUrl') && $sid > 0 ? "\n查看：\n" . payBaseUrl() . '/?pay=' . $sid . '#page-pay' : '');
+        . ($billUrl !== '' ? "\n查看账单：\n" . $billUrl : '');
     return botNotifyCreate('payment_success', $title, $content, [
         'order_no' => $orderNo, 'student_id' => $sid, 'student_name' => $name,
         'amount' => round($amount, 2), 'channel' => $channel, 'trade_no' => (string)($order['trade_no'] ?? ''),
-        'pay_url' => function_exists('payBaseUrl') && $sid > 0 ? payBaseUrl() . '/?pay=' . $sid . '#page-pay' : '',
+        'bill_url' => $billUrl,
+        // 兼容旧消费者：payment_success 的查看入口现在指向账单页
+        'pay_url' => $billUrl,
     ], 'payment:' . $orderNo, $sid, $name);
 }
 

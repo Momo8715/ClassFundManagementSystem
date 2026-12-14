@@ -1,7 +1,7 @@
 # 🗺️ 班级班费管理系统 — 功能清单与完成情况
 
 > 状态：✅ 已完成 · 🔶 部分完成 / 可增强 · ⬜ 未开始
-> 对应版本：**v1.19.8**　·　完整发布记录见 [Releases](https://github.com/Momo8715/ClassFundManagementSystem/releases)
+> 对应版本：**v1.19.9**　·　完整发布记录见 [Releases](https://github.com/Momo8715/ClassFundManagementSystem/releases)
 
 ---
 
